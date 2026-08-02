@@ -1,0 +1,69 @@
+From: Navigator OS <https://github.com/denorath-sys/navigator>
+Subject: [PATCH] Follow the P3953R3 std::runtime_format rename
+
+WG21 P3953R3 renamed std::runtime_format to std::dynamic_format. libstdc++ 16,
+which Fedora 44 ships, implements the rename and provides only the new name
+(see bits/version.def: __cpp_lib_format = 202603). libstdc++ 15, on Fedora 43,
+provides only the old one. Building 0.51.1 on Fedora 44 therefore fails with:
+
+    error: 'runtime_format' is not a member of 'std'
+
+Select the spelling from __cpp_lib_format so the same source builds on both.
+<format> is included explicitly because that macro must be defined before the
+check; 0.51.1 only ever got it transitively.
+
+Upstream removed these call sites entirely after 0.51.1 (they moved into the
+i18n engine), so this patch is only needed for the 0.51.1 stable branch and
+should be dropped on the next version bump.
+
+--- a/src/managers/permissions/DynamicPermissionManager.cpp
++++ b/src/managers/permissions/DynamicPermissionManager.cpp
+@@ -1,6 +1,7 @@
+ #include <re2/re2.h>
+ #include "DynamicPermissionManager.hpp"
+ #include <algorithm>
++#include <format>
+ #include <wayland-server-core.h>
+ #include "../../Compositor.hpp"
+ #include "../../config/ConfigValue.hpp"
+@@ -9,6 +10,14 @@
+ #include <hyprutils/string/String.hpp>
+ using namespace Hyprutils::String;
+ 
++// P3953R3 renamed std::runtime_format to std::dynamic_format. libstdc++ 16
++// (Fedora 44) provides only the new name, libstdc++ 15 only the old one.
++#if defined(__cpp_lib_format) && __cpp_lib_format >= 202603L
++#define HYPR_RUNTIME_FORMAT std::dynamic_format
++#else
++#define HYPR_RUNTIME_FORMAT std::runtime_format
++#endif
++
+ #if defined(__DragonFly__) || defined(__FreeBSD__) || defined(__NetBSD__)
+ #include <sys/sysctl.h>
+ #endif
+@@ -246,10 +255,10 @@
+ 
+     std::string description = "";
+     if (binaryPath.empty())
+-        description = std::format(std::runtime_format(permissionToHumanString(type)), std::format("unknown application (wayland client ID 0x{:x})", rc<uintptr_t>(client)));
++        description = std::format(HYPR_RUNTIME_FORMAT(permissionToHumanString(type)), std::format("unknown application (wayland client ID 0x{:x})", rc<uintptr_t>(client)));
+     else if (client) {
+         std::string binaryName = binaryPath.contains("/") ? binaryPath.substr(binaryPath.find_last_of('/') + 1) : binaryPath;
+-        description            = std::format(std::runtime_format(permissionToHumanString(type)), std::format("{}</b> ({})", binaryName, binaryPath));
++        description            = std::format(HYPR_RUNTIME_FORMAT(permissionToHumanString(type)), std::format("{}</b> ({})", binaryName, binaryPath));
+     } else {
+         std::string lookup = "";
+         if (pid < 0)
+@@ -261,10 +270,10 @@
+ 
+         if (type == PERMISSION_TYPE_PLUGIN) {
+             const auto LOOKUP = binaryNameForPid(pid);
+-            description       = std::format(std::runtime_format(permissionToHumanString(type)), lookup, binaryPath);
++            description       = std::format(HYPR_RUNTIME_FORMAT(permissionToHumanString(type)), lookup, binaryPath);
+         } else {
+             const auto LOOKUP = binaryNameForPid(pid);
+-            description       = std::format(std::runtime_format(permissionToHumanString(type)), lookup, binaryPath);
++            description       = std::format(HYPR_RUNTIME_FORMAT(permissionToHumanString(type)), lookup, binaryPath);
+         }
+     }
+ 

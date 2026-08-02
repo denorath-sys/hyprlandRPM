@@ -32,10 +32,10 @@ Source2:        https://github.com/hyprwm/hyprland-protocols/archive/%{protocols
 Source3:        https://github.com/canihavesomecoffee/udis86/archive/%{udis86_commit}/udis86-%{udis86_shortcommit}.tar.gz
 %else
 Source0:        %{url}/releases/download/v%{version}/source-v%{version}.tar.gz
-# Fedora 44's libstdc++ no longer pulls <format> in transitively, which the
-# 0.51.1 sources rely on. Upstream removed these std::runtime_format calls
-# after 0.51.1, so drop this patch on the next version bump.
-Patch0:         hyprland-0.51.1-include-format.patch
+# P3953R3 renamed std::runtime_format to std::dynamic_format; libstdc++ 16
+# (Fedora 44) ships only the new name. Upstream removed these call sites after
+# 0.51.1, so drop this patch on the next version bump.
+Patch0:         hyprland-0.51.1-dynamic-format.patch
 %endif
 Source4:        macros.hyprland
 Source5:        https://github.com/xkbcommon/libxkbcommon/archive/xkbcommon-%{libxkbcommon_version}/libxkbcommon-%{libxkbcommon_version}.tar.gz
