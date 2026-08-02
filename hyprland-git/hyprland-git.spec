@@ -32,6 +32,10 @@ Source2:        https://github.com/hyprwm/hyprland-protocols/archive/%{protocols
 Source3:        https://github.com/canihavesomecoffee/udis86/archive/%{udis86_commit}/udis86-%{udis86_shortcommit}.tar.gz
 %else
 Source0:        %{url}/releases/download/v%{version}/source-v%{version}.tar.gz
+# Fedora 44's libstdc++ no longer pulls <format> in transitively, which the
+# 0.51.1 sources rely on. Upstream removed these std::runtime_format calls
+# after 0.51.1, so drop this patch on the next version bump.
+Patch0:         hyprland-0.51.1-include-format.patch
 %endif
 Source4:        macros.hyprland
 Source5:        https://github.com/xkbcommon/libxkbcommon/archive/xkbcommon-%{libxkbcommon_version}/libxkbcommon-%{libxkbcommon_version}.tar.gz
@@ -199,6 +203,10 @@ Requires:       pkgconfig(xkbcommon)
 
 %prep
 %autosetup -n %{?bumpver:Hyprland-%{hyprland_commit}} %{!?bumpver:hyprland-source} -N
+# -N above skips patches; the stable branch carries Patch0, the git one does not.
+%if 0%{!?bumpver:1}
+%patch -P 0 -p1
+%endif
 %if 0%{?fedora} < 43
 mkdir -p subprojects/libxkbcommon
 tar -xf %{SOURCE5} -C subprojects/libxkbcommon --strip=1
